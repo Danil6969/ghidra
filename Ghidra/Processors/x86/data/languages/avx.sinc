@@ -1181,7 +1181,7 @@ define pcodeop vmovhpd_avx ;
 # MOVHPD 4-78 PAGE 1198 LINE 62489
 :VMOVHPD m64, XmmReg1 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x17; XmmReg1 ... & m64
 {
-	m64 = vmovhpd_avx( XmmReg1 );
+	m64 = XmmReg1[64,64];
 }
 
 # MOVHPS 4-80 PAGE 1200 LINE 62570
