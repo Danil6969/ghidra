@@ -5092,7 +5092,8 @@ bool ActionDeadCode::testSpacebase(PcodeOp *op)
   case CPUI_MULTIEQUAL:
     // Check for multiequal which is apparently unused
     // due to value being overwritten
-    if (vn->hasNoDescend()) return false;
+    // TODO fix this
+    //if (vn->hasNoDescend()) return false;
     return true;
   case CPUI_INDIRECT:
     if (!vn->hasNoDescend()) {
