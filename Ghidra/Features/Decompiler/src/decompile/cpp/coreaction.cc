@@ -5094,11 +5094,13 @@ bool ActionDeadCode::testSpacebase(PcodeOp *op)
     // Check for multiequal which is apparently unused
     // due to value being overwritten
     if (vn->hasNoDescend()) {
-      // TODO remove or clarify that we pretend it must not read indirect
       for(int4 i=1;i<op->numInput();++i) {
 	invn = op->getIn(i);
 	PcodeOp *curop = invn->getDef();
 	if (curop == (PcodeOp*)0) continue;
+	// If locations match
+	if (invn->getAddr() != vn->getAddr()) continue;
+	// Pretend it must not read indirect in order to be removed
 	if (curop->code() == CPUI_INDIRECT) return true;
       }
       return false;
@@ -5109,6 +5111,10 @@ bool ActionDeadCode::testSpacebase(PcodeOp *op)
       list<PcodeOp *>::const_iterator iter;
       for (iter=vn->beginDescend();iter!=vn->endDescend();++iter) {
 	PcodeOp *curop = *iter;
+	if (curop->code() == CPUI_MULTIEQUAL) {
+	  // Pretend keeping multiequal is enough
+	  continue;
+	}
 	if (testSpacebase(curop)) return true;
       }
       return false;
