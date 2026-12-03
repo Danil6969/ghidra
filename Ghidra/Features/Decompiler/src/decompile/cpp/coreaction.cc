@@ -5079,6 +5079,7 @@ bool ActionDeadCode::testSpacebase(PcodeOp *op)
 {
   if (op == (PcodeOp *)0) return true;
   Varnode *vn = op->getOut();
+  Varnode *invn = (Varnode *)0;
   PcodeOp *lone = (PcodeOp *)0;
   // TODO investigate cases
   switch (op->code()) {
@@ -5092,8 +5093,16 @@ bool ActionDeadCode::testSpacebase(PcodeOp *op)
   case CPUI_MULTIEQUAL:
     // Check for multiequal which is apparently unused
     // due to value being overwritten
-    // TODO fix this
-    //if (vn->hasNoDescend()) return false;
+    if (vn->hasNoDescend()) {
+      // TODO remove or clarify that we pretend it must not read indirect
+      for(int4 i=1;i<op->numInput();++i) {
+	invn = op->getIn(i);
+	PcodeOp *curop = invn->getDef();
+	if (curop == (PcodeOp*)0) continue;
+	if (curop->code() == CPUI_INDIRECT) return true;
+      }
+      return false;
+    }
     return true;
   case CPUI_INDIRECT:
     if (!vn->hasNoDescend()) {
@@ -5106,7 +5115,7 @@ bool ActionDeadCode::testSpacebase(PcodeOp *op)
     }
 
     // Find original varnode
-    Varnode *invn = op->getIn(0);
+    invn = op->getIn(0);
     while (true) {
       PcodeOp *curop = invn->getDef();
       if (curop == (PcodeOp *)0) break;
