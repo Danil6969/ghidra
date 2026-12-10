@@ -1731,6 +1731,7 @@ bool Varnode::isPtrdiffOperand(Funcdata &data) const
   PcodeOp *minuendop = (PcodeOp *)0;
   PcodeOp *subtrahendop = (PcodeOp *)0;
 
+  PcodeOp *otherop = (PcodeOp *)0;
   if (lone->code() == CPUI_INT_MULT) {
     if (lone->getIn(0) == vn) {
       PcodeOp *ptrdiffop = lone->getOut()->loneDescend();
@@ -1738,6 +1739,11 @@ bool Varnode::isPtrdiffOperand(Funcdata &data) const
       if (ptrdiffop->numInput() != 2) return false;
       if (ptrdiffop->getOut() == (Varnode *)0) return false;
       if (ptrdiffop->getOut()->isStackPointerLocated(data)) return false;
+      otherop = ptrdiffop->getOut()->loneDescend();
+      if (otherop != (PcodeOp *)0) {
+	if (otherop->code() == CPUI_INT_RIGHT) return false;
+	if (otherop->code() == CPUI_INT_SRIGHT) return false;
+      }
 
       Varnode *cvn = lone->getIn(1);
       if (!cvn->isConstant()) return false;
