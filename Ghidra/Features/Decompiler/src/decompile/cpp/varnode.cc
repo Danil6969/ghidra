@@ -1731,19 +1731,11 @@ bool Varnode::isPtrdiffOperand(Funcdata &data) const
   PcodeOp *minuendop = (PcodeOp *)0;
   PcodeOp *subtrahendop = (PcodeOp *)0;
 
-  PcodeOp *otherop = (PcodeOp *)0;
   if (lone->code() == CPUI_INT_MULT) {
     if (lone->getIn(0) == vn) {
       PcodeOp *ptrdiffop = lone->getOut()->loneDescend();
       if (ptrdiffop == (PcodeOp *)0) return false;
       if (ptrdiffop->numInput() != 2) return false;
-      if (ptrdiffop->getOut() == (Varnode *)0) return false;
-      if (ptrdiffop->getOut()->isStackPointerLocated(data)) return false;
-      otherop = ptrdiffop->getOut()->loneDescend();
-      if (otherop != (PcodeOp *)0) {
-	if (otherop->code() == CPUI_INT_RIGHT) return false;
-	if (otherop->code() == CPUI_INT_SRIGHT) return false;
-      }
 
       Varnode *cvn = lone->getIn(1);
       if (!cvn->isConstant()) return false;
@@ -1773,6 +1765,17 @@ bool Varnode::isPtrdiffOperand(Funcdata &data) const
 
   if (minuendvn == (Varnode *)0) return false;
   if (subtrahendvn == (Varnode *)0) return false;
+
+  Varnode *out = subtrahendop->getOut();
+  if (out == (Varnode *)0) return false;
+  if (out->isStackPointerLocated(data)) return false;
+  list<PcodeOp *>::const_iterator iter;
+  for(iter=out->beginDescend();iter!=out->endDescend();++iter) {
+    PcodeOp *otherop = *iter;
+    if (otherop->code() == CPUI_INT_LEFT && otherop->getIn(1) == out) return false;
+    if (otherop->code() == CPUI_INT_RIGHT && otherop->getIn(1) == out) return false;
+    if (otherop->code() == CPUI_INT_SRIGHT && otherop->getIn(1) == out) return false;
+  }
 
   while (true) {
     PcodeOp *op = minuendvn->getDef();
