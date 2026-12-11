@@ -470,7 +470,7 @@ bool PcodeOp::isStaticCastCopy(Funcdata &data) const
 bool PcodeOp::isProtectedCopy(Funcdata &data) const
 
 {
-  if (code() != CPUI_COPY) false;
+  if (code() != CPUI_COPY) return false;
   if (isUnionParamCopy(data)) return true;
   //if (isStaticCastCopy(data)) return true;
   return false;
