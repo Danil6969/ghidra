@@ -2627,7 +2627,7 @@ void Heritage::renameRecurse(BlockBasic *bl,VariableStack &varstack)
       for(slot=0;slot<op->numInput();++slot) {
 	vnin = op->getIn(slot);
 	if (vnin->isHeritageKnown()) continue; // not free
-	if (!vnin->isActiveHeritage()) continue; // Not being heritaged this round
+      	if (!vnin->isActiveHeritage()) continue; // Not being heritaged this round
 	vnin->clearActiveHeritage();
 	vector<Varnode *> &stack( varstack[ vnin->getAddr() ] );
 	if (stack.empty()) {
@@ -2637,8 +2637,27 @@ void Heritage::renameRecurse(BlockBasic *bl,VariableStack &varstack)
 	  vnnew = fd->setInputVarnode(vnnew);
 	  stack.push_back(vnnew);
 	}
-	else
+	else {
 	  vnnew = stack.back();
+	  if (vnnew->getSize() < vnin->getSize() && writelist.size() == 2) {
+	    Varnode *low = writelist[0];
+	    Varnode *high = writelist[1];
+	    if (low->getOffset() > high->getOffset()) {
+	      high = writelist[0];
+	      low = writelist[1];
+	    }
+	    // TODO check writelist has any of them
+	    int4 slot = vnin->getAddr().isBigEndian() ? 1 : 0;
+	    PcodeOp *concat = fd->newOp(2,op->getAddr());
+	    fd->opSetOpcode(concat,CPUI_PIECE);
+	    fd->newVarnodeOut(vnin->getSize(),vnin->getAddr(),concat);
+	    fd->opSetInput(concat,high,slot);
+	    fd->opSetInput(concat,low,1-slot);
+	    fd->opInsertBefore(concat,op);
+	    vnnew = concat->getOut();
+	    stack.push_back(vnnew);
+	  }
+	}
 				// INDIRECTs and their op really happen AT SAME TIME
 	if (vnnew->isWritten() && (vnnew->getDef()->code()==CPUI_INDIRECT)) {
 	  if (PcodeOp::getOpFromConst(vnnew->getDef()->getIn(1)->getAddr()) == op) {
