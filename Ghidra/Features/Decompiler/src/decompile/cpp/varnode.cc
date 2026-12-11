@@ -1389,6 +1389,7 @@ Datatype *Varnode::recoverConstantDatatype(void) const
 
       Varnode *ptrvn = conditionop->getIn(0);
       Datatype *ct = ptrvn->getTypeReadFacing(conditionop);
+      if (vn->size != ct->getSize()) return (Datatype *)0;
       return ct;
     }
     if (conditionopc == CPUI_INT_NOTEQUAL) {
@@ -1415,6 +1416,7 @@ Datatype *Varnode::recoverConstantDatatype(void) const
 
       Varnode *ptrvn = conditionop->getIn(0);
       Datatype *ct = ptrvn->getTypeReadFacing(conditionop);
+      if (vn->size != ct->getSize()) return (Datatype *)0;
       return ct;
     }
     return (Datatype *)0;
