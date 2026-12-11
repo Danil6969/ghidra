@@ -2646,16 +2646,18 @@ void Heritage::renameRecurse(BlockBasic *bl,VariableStack &varstack)
 	      high = writelist[0];
 	      low = writelist[1];
 	    }
-	    // TODO check writelist has any of them
-	    int4 slot = vnin->getAddr().isBigEndian() ? 1 : 0;
-	    PcodeOp *concat = fd->newOp(2,op->getAddr());
-	    fd->opSetOpcode(concat,CPUI_PIECE);
-	    fd->newVarnodeOut(vnin->getSize(),vnin->getAddr(),concat);
-	    fd->opSetInput(concat,high,slot);
-	    fd->opSetInput(concat,low,1-slot);
-	    fd->opInsertBefore(concat,op);
-	    vnnew = concat->getOut();
-	    stack.push_back(vnnew);
+	    // Lower varnode must match back of the stack
+	    if (low == vnnew) {
+	      int4 slotNew = vnin->getAddr().isBigEndian() ? 1 : 0;
+	      PcodeOp *concat = fd->newOp(2,op->getAddr());
+	      fd->opSetOpcode(concat,CPUI_PIECE);
+	      fd->newVarnodeOut(vnin->getSize(),vnin->getAddr(),concat);
+	      fd->opSetInput(concat,high,slotNew);
+	      fd->opSetInput(concat,low,1-slotNew);
+	      fd->opInsertBefore(concat,op);
+	      vnnew = concat->getOut();
+	      stack.push_back(vnnew);
+	    }
 	  }
 	}
 				// INDIRECTs and their op really happen AT SAME TIME
