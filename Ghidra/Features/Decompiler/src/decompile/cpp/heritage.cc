@@ -1515,6 +1515,18 @@ void Heritage::guardCalls(uint4 fl,const Address &addr,int4 size,vector<Varnode 
   for(int4 i=0;i<fd->numCalls();++i) {
     fc = fd->getCallSpecs(i);
     PcodeOp *op = fc->getOp();
+    // Mandatory copy of inputs
+    for (int4 j=1;j<op->numInput();j++) {
+      Varnode *invn = op->getIn(j);
+      if (invn->getDef() != (PcodeOp *)0 && invn->getDef()->code() == CPUI_COPY)
+	continue;
+      PcodeOp *copyop = fd->newOp(1,op->getAddr());
+      fd->opSetOpcode(copyop,CPUI_COPY);
+      fd->opInsertBefore(copyop,op);
+      fd->newUniqueOut(invn->getSize(),copyop);
+      fd->opSetInput(op,copyop->getOut(),j);
+      fd->opSetInput(copyop,invn,0);
+    }
     if (isCallNonGuarded(op,read,write)) continue;
     if (op->isAssignment()) {
       Varnode *vn = op->getOut();
