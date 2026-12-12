@@ -13100,7 +13100,7 @@ int4 RulePtrsubOr::applyOp(PcodeOp *op,Funcdata &data)
   int4 sz = c[1]->getSize();
   data.opSetOpcode(op,CPUI_INT_ADD);
   data.opSetInput(op,data.newConstant(sz,off&calc_mask(sz)),1);
-  return 0;
+  return 1;
 }
 
 bool RulePtrsubAdjust::formPtrsub(PcodeOp *op,Funcdata &data)
