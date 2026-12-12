@@ -323,6 +323,7 @@ void FlowBlock::setBreakBranch(int4 i)
     targetbl = outofthis[1].point;
   }
 
+  if (loopbl->sizeOut() != 2) return;
   if (loopbl->getFlipPath()) {
     if (loopbl->outofthis[0].point != this) return;
     if (loopbl->outofthis[1].point == targetbl) return;
@@ -334,6 +335,15 @@ void FlowBlock::setBreakBranch(int4 i)
   if (targetbl->getFlipPath()) return;
   if (targetbl->getType() != t_copy) return;
   if (targetbl->sizeIn() != 2) return;
+
+  FlowBlock *entry = loopbl;
+  if (loopbl->immed_dom == this)
+    entry = this;
+  FlowBlock *dom = targetbl->immed_dom;
+  while (dom != (FlowBlock *)0 && dom != entry) {
+    dom = dom->immed_dom;
+  }
+  if (dom != entry) return;
   outofthis[i].point->flags |= f_interior_breakin;
 }
 
