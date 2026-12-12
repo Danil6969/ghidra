@@ -8860,6 +8860,7 @@ int4 RuleSubRight::applyOp(PcodeOp *op,Funcdata &data)
     if (outvn->overlap(*a) == c) // This SUBPIECE should get converted to a marker by ActionCopyMarker
       return 0;			// So don't convert it
   }
+  if (a->isFree()) return 0;
   OpCode opc = CPUI_INT_RIGHT; // Default shift type
   int4 d = c*8;			// Convert to bit shift
   // Search for lone right shift descendant
