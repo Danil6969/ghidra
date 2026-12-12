@@ -1428,8 +1428,7 @@ Datatype *Varnode::recoverGlobalDatatype(void) const
 
 {
   AddrSpace *spc = getAddr().getSpace();
-  if (spc->getType() != IPTR_PROCESSOR) return (Datatype *)0;
-  if (spc->getName() == "register") return (Datatype *)0;
+  if (!spc->isGlobal()) return (Datatype *)0;
   SymbolEntry *entry = getSymbolEntry();
   if (entry == (SymbolEntry *)0) return (Datatype *)0;
   Symbol *symbol = entry->getSymbol();
