@@ -39,10 +39,7 @@ int4 RuleEarlyRemoval::applyOp(PcodeOp *op,Funcdata &data)
   // local (stack) variables
   if (spc->getType() == IPTR_SPACEBASE) return 0;
   // global (memory) variables
-  if (spc->getType() == IPTR_PROCESSOR)
-    // exclude register memory
-    if (spc->getName() != "register")
-      return 0;
+  if (spc->isGlobal()) return 0;
   if (spc->doesDeadcode())
     if (!data.deadRemovalAllowedSeen(spc))
       return 0;
