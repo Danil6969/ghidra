@@ -149,6 +149,7 @@ public:
   bool isOverlayBase(void) const; ///< Return \b true if other spaces overlay this space
   bool isOtherSpace(void) const;	///< Return \b true if \b this is the \e other address space
   bool isTruncated(void) const; ///< Return \b true if this space is truncated from its original size
+  bool isGlobal(void) const;	///< Return \b true if globals are stored in this
   bool hasNearPointers(void) const;	///< Return \b true if \e near (truncated) pointers into \b this space are possible
   void printOffset(ostream &s,uintb offset) const;  ///< Write an address offset to a stream
 
@@ -461,6 +462,10 @@ inline bool AddrSpace::isOtherSpace(void) const {
 /// Pointers may refer to this original size put the most significant bytes are ignored
 inline bool AddrSpace::isTruncated(void) const {
   return ((flags&truncated)!=0);
+}
+
+inline bool AddrSpace::isGlobal(void) const {
+  return (type==IPTR_PROCESSOR)&&(name!="register");
 }
 
 inline bool AddrSpace::hasNearPointers(void) const {
