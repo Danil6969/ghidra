@@ -1871,18 +1871,8 @@ int4 ActionVarnodeProps::apply(Funcdata &data)
     }
     else if (((vn->getNZMask() & vn->getConsume())==0)&&(vnSize<=sizeof(uintb))) {
       // FIXME: uintb should be arbitrary precision
-      if (vn->isConstant()) continue; // Don't replace a constant
-      if (vn->isWritten()) {
-	if (vn->getDef()->code() == CPUI_COPY) {
-	  if (vn->getDef()->getIn(0)->isConstant()) {
-	    // Don't replace a COPY 0, with a zero, let
-	    // constant propagation do that. This prevents
-	    // an infinite recursion
-	    if (vn->getDef()->getIn(0)->getOffset() == 0)
-	      continue;
-	  }
-	}
-      }
+      Varnode *invn = vn->getCopyChainInput();
+      if (invn->isConstant()) continue; // Don't replace a constant
       if (!vn->hasNoDescend()) {
 	data.totalReplaceConstant(vn,0);
 	count += 1;
