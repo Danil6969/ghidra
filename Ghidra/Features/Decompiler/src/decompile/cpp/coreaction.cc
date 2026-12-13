@@ -1108,8 +1108,16 @@ bool ActionMultiCse::processBlock(Funcdata &data,BlockBasic *bl)
   if (targetop == (PcodeOp *)0) return false;
   Varnode *out1 = pairop->getOut();
   Varnode *out2 = targetop->getOut();
+  bool preferred = preferredOutput(out1,out2);
+  // Treat as no way to simplify globals without clobbering something important
+  if (preferred) {
+    if (out2->getSpace()->isGlobal()) return false;
+  }
+  else {
+    if (out1->getSpace()->isGlobal()) return false;
+  }
   if (out1->getSize() != out2->getSize()) {
-    if (preferredOutput(out1,out2)) {
+    if (preferred) {
       // Swap variables
       out2 = pairop->getOut();
       out1 = targetop->getOut();
@@ -1131,7 +1139,7 @@ bool ActionMultiCse::processBlock(Funcdata &data,BlockBasic *bl)
     out1 = pairop->getOut();
     out2 = targetop->getOut();
   }
-  if (preferredOutput(out1,out2)) {
+  if (preferred) {
     data.totalReplace(out1,out2);	// Replace pairop and out1 in favor of targetop and out2
     data.opDestroy(pairop);
   }
