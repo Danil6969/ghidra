@@ -1345,6 +1345,18 @@ SubvariableFlow::SubvariableFlow(Funcdata *f,Varnode *root,uintb mask,bool aggr,
     fd = (Funcdata *)0;
     return;
   }
+  // High risk of loop with global varnodes to occur, treat as invalid
+  PcodeOp *subop = root->loneDescend();
+  if (root->getSpace()->isGlobal() && subop != (PcodeOp *)0 && subop->code() == CPUI_SUBPIECE) {
+    list<PcodeOp *>::const_iterator iter;
+    for (iter=subop->getOut()->beginDescend();iter!=subop->getOut()->endDescend();++iter) {
+      PcodeOp *pieceop = *iter;
+      if (pieceop->code() == CPUI_PIECE && pieceop->getOut()->getAddr() == root->getAddr()) {
+	fd = (Funcdata *)0;
+	return;
+      }
+    }
+  }
   aggressive = aggr;
   sextrestrictions = sext;
   bitsize = (mostsigbit_set(mask)-leastsigbit_set(mask))+1;
