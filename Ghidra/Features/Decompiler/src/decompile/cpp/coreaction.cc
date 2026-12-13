@@ -4044,7 +4044,7 @@ int4 ActionNameVars::apply(Funcdata &data)
 bool ActionMarkExplicit::isArrFunc(PcodeOp *op)
 
 {
-  uint4 opc = op->code();
+  OpCode opc = op->code();
   if (opc == CPUI_INT_ZEXT) return true;
   if (opc == CPUI_INT_SEXT) return true;
   if (opc == CPUI_PIECE) return true;
@@ -4094,14 +4094,14 @@ int4 ActionMarkExplicit::baseExplicit(Varnode *vn,int4 maxref)
           return -1;		// Should be explicit, will be a copymarker and not printed
       }
     }
-    PcodeOp *useOp = vn->loneDescend();
-    if (useOp == (PcodeOp *)0) return -1;
-    if (useOp->code() == CPUI_INT_ZEXT) {
-      Varnode *vnout = useOp->getOut();
+    PcodeOp *lone = vn->loneDescend();
+    if (lone == (PcodeOp *)0) return -1;
+    if (lone->code() == CPUI_INT_ZEXT) {
+      Varnode *vnout = lone->getOut();
       if ((!vnout->isAddrTied())||(0!=vnout->contains(*vn)))
 	return -1;
     }
-    else if (useOp->code() == CPUI_PIECE) {
+    else if (lone->code() == CPUI_PIECE) {
       Varnode *rootVn = PieceNode::findRoot(vn);
       if (vn == rootVn) return -1;
       if (rootVn->getDef()->isPartialRoot()) {
@@ -4151,7 +4151,7 @@ int4 ActionMarkExplicit::baseExplicit(Varnode *vn,int4 maxref)
 
   for(iter=vn->beginDescend();iter!=vn->endDescend();++iter) {
     PcodeOp *useOp = *iter;
-    uint4 opc = useOp->code();
+    OpCode opc = useOp->code();
     bool isIndexVn = false;
     string nm = "";
     if (opc == CPUI_CALLOTHER) {
@@ -4164,6 +4164,15 @@ int4 ActionMarkExplicit::baseExplicit(Varnode *vn,int4 maxref)
     if (isArrFunc(useOp) && !isIndexVn) return -1;
     if ((opc == CPUI_CALL || opc == CPUI_CALLIND || opc == CPUI_CALLOTHER) && isArrFunc(def)) return -1;
     if (def->code() == CPUI_INT_ADD && opc == CPUI_LOAD) return -1;
+
+    if (opc >= CPUI_INT_EQUAL && opc <= CPUI_INT_SREM) {
+      if (def->code() >= CPUI_FLOAT_ADD && def->code() <= CPUI_FLOAT_FLOAT2FLOAT) return -1;
+      if (def->code() >= CPUI_FLOAT_CEIL && def->code() <= CPUI_FLOAT_ROUND) return -1;
+    }
+    if (opc >= CPUI_FLOAT_EQUAL && opc <= CPUI_FLOAT_ROUND && opc != CPUI_FLOAT_INT2FLOAT) {
+      if (def->code() >= CPUI_INT_ZEXT && def->code() <= CPUI_INT_SUB) return -1;
+      if (def->code() >= CPUI_INT_2COMP && def->code() <= CPUI_INT_SREM) return -1;
+    }
   }
 
   return desccount;
