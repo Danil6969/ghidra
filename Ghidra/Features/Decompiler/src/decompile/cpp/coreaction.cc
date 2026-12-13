@@ -1208,6 +1208,7 @@ int4 ActionShadowVar::apply(Funcdata &data)
       for(i=0;i<op->numInput();++i) // Check for match in each branch
 	if (op->getIn(i) != op2->getIn(i)) break;
       if (i != op->numInput()) continue; // All branches did not match
+      if (op2->getOut()->getSpace()->isGlobal()) continue; // Pretend it must not alter globals
 
       vector<Varnode *> plist;
       plist.push_back(op2->getOut());
