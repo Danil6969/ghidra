@@ -166,19 +166,6 @@ bool PcodeOp::isEventualFormalPointerRel(void) const
   return res;
 }
 
-bool PcodeOp::isCompare(void) const
-
-{
-  OpCode opc = code();
-  if (opc == CPUI_INT_EQUAL) return true;
-  if (opc == CPUI_INT_NOTEQUAL) return true;
-  if (opc == CPUI_INT_SLESS) return true;
-  if (opc == CPUI_INT_SLESSEQUAL) return true;
-  if (opc == CPUI_INT_LESS) return true;
-  if (opc == CPUI_INT_LESSEQUAL) return true;
-  return false;
-}
-
 bool PcodeOp::isLoopedIncrement(void) const
 
 {
