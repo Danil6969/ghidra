@@ -218,7 +218,10 @@ int4 RuleSelectCse::applyOp(PcodeOp *op,Funcdata &data)
   uintm hash;
   vector< pair<uintm,PcodeOp *> > list;
   vector<Varnode *> vlist;
-  
+
+  // Treat as no way to simplify globals without clobbering something important
+  AddrSpace *spc = op->getOut()->getSpace();
+  if (spc->isGlobal()) return 0;
   for(iter=vn->beginDescend();iter!=vn->endDescend();++iter) {
     otherop = *iter;
     if (otherop->code() != opc) continue;
