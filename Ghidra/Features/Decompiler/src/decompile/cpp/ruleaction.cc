@@ -4635,7 +4635,7 @@ int4 RuleLoadVarnode::applyOp(PcodeOp *op,Funcdata &data)
   size = op->getOut()->getSize();
   offoff = AddrSpace::addressToByte(offoff,baseoff->getWordSize());
   // In normal address space (and not in the register one)
-  if (baseoff->getType() == IPTR_PROCESSOR && baseoff->getName() != "register") {
+  if (baseoff->isGlobal()) {
     SymbolEntry *entry = op->getIn(1)->getGlobalPointerSymbol(op);
     // Must have symbol defined there
     if (entry == (SymbolEntry *)0) return 0;
@@ -5847,10 +5847,11 @@ int4 RuleDumptyHump::applyOp(PcodeOp *op,Funcdata &data)
 {				// If we append something to a varnode
 				// And then take a subpiece that cuts off what
 				// we just appended, treat whole thing as COPY
-  Varnode *base,*vn,*vn1,*vn2;
+  Varnode *out,*base,*vn,*vn1,*vn2;
   PcodeOp *pieceop;
   int4 offset,outsize;
 
+  out = op->getOut();
   base = op->getIn(0);
   if (!base->isWritten()) return 0;
   pieceop = base->getDef();
@@ -5871,6 +5872,10 @@ int4 RuleDumptyHump::applyOp(PcodeOp *op,Funcdata &data)
   }
 
   if (vn->isFree() && (!vn->isConstant())) return 0;
+  // High risk of loop with global varnodes to occur, treat as invalid
+  if (vn->getSpace()->isGlobal() && out->getSpace()->isGlobal())
+    if (vn->getAddr() == out->getAddr())
+      return 0;
   if ((offset==0)&&(outsize==vn->getSize())) {
     // Eliminate SUB and CONCAT altogether
     data.opSetOpcode(op,CPUI_COPY);
