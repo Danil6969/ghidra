@@ -5354,9 +5354,14 @@ define pcodeop _fxrstor64;
 }
 @endif
 
-define pcodeop getsig;
-define pcodeop getexp;
-:FXTRACT        is vexMode=0 & byte=0xD9; byte=0xF4                 { significand:10 = getsig(ST0); exponent:10 = getexp(ST0); ST0 = exponent; fpushv(significand); }
+# TODO implement branch so we adjust sign of int2float to mimic uint2float
+:FXTRACT        is vexMode=0 & byte=0xD9; byte=0xF4
+{
+	significand:10 = int2float(ST0[0,64]);
+	exponent:10 = int2float(ST0[64,16]);
+	ST0 = exponent;
+	fpushv(significand);
+}
 
 define pcodeop log2;
 :FYL2X          is vexMode=0 & byte=0xD9; byte=0xF1
