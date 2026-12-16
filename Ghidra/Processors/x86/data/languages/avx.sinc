@@ -602,8 +602,13 @@ define pcodeop vcvtpd2dq_avx ;
 define pcodeop vcvtpd2ps_avx ;
 :VCVTPD2PS XmmReg1, XmmReg2_m128 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x5A; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
 {
-	local tmp:16 = vcvtpd2ps_avx( XmmReg2_m128 );
-	ZmmReg1 = zext(tmp);
+	tmp1 = XmmReg2_m128;
+
+	XmmReg1[0,32]  = float2float(tmp1[0,64]);
+	XmmReg1[32,32] = float2float(tmp1[64,64]);
+	XmmReg1[64,64] = 0;
+
+	ZmmReg1 = zext(XmmReg1);
 }
 
 # CVTPD2PS 3-240 PAGE 810 LINE 43646
@@ -1713,8 +1718,14 @@ define pcodeop vpcmpeqw_avx ;
 define pcodeop vpcmpeqd_avx ;
 :VPCMPEQD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x76; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
 {
-	local tmp:16 = vpcmpeqd_avx( vexVVVV_XmmReg, XmmReg2_m128 );
-	ZmmReg1 = zext(tmp);
+	tmp1 = vexVVVV_XmmReg;
+	tmp2 = XmmReg2_m128;
+
+	XmmReg1[0,32]  = zext(tmp1[0,32]  == tmp2[0,32])  * 0xFFFFFFFF:4;
+	XmmReg1[32,32] = zext(tmp1[32,32] == tmp2[32,32]) * 0xFFFFFFFF:4;
+	XmmReg1[64,32] = zext(tmp1[64,32] == tmp2[64,32]) * 0xFFFFFFFF:4;
+	XmmReg1[96,32] = zext(tmp1[96,32] == tmp2[96,32]) * 0xFFFFFFFF:4;
+	ZmmReg1 = zext(XmmReg1);
 }
 
 # PCMPESTRI 4-253 PAGE 1373 LINE 71311
