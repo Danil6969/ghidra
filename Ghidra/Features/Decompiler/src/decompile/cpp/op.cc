@@ -714,12 +714,12 @@ bool PcodeOp::isIndirectSelfCopy(const Funcdata &data) const
 
 {
   if (code() != CPUI_COPY) return false;
-  AddrSpace *spcid = data.getScopeLocal()->getSpaceId();
 
   const Varnode *out = getOut();
   while (true) {
     AddrSpace *spc = out->getSpace();
-    if (spc == spcid) break;
+    if (spc == data.getScopeLocal()->getSpaceId()) break;
+    if (spc->isGlobal()) break;
     if (spc->getType() != IPTR_INTERNAL) break;
     const PcodeOp *lone = out->loneDescend();
     if (lone == (PcodeOp *)0) break;
@@ -729,7 +729,15 @@ bool PcodeOp::isIndirectSelfCopy(const Funcdata &data) const
     }
     break;
   }
-  if (out->hasNoDescend()) return false;
+  AddrSpace *spcid = out->getSpace();
+  if (spcid->isGlobal()) {
+    if (!out->hasNoDescend()) return false;
+  }
+  else if (spcid == data.getScopeLocal()->getSpaceId()) {
+    if (out->hasNoDescend()) return false;;
+  }
+  else
+    return false;
 
   const Varnode *invn = getIn(0);
   while (true) {
