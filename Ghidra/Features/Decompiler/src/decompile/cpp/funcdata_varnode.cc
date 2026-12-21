@@ -647,6 +647,8 @@ bool Funcdata::fillinReadOnly(Varnode *vn)
     PcodeOp *defop = vn->getDef();
     if (defop->isMarker())
       defop->setAdditionalFlag(PcodeOp::warning);	// Not a true write, ignore it
+    else if (defop->isIndirectSelfCopy(*this))
+      return false;
     else if (!defop->isWarning()) { // No warning generated before
       defop->setAdditionalFlag(PcodeOp::warning);
       ostringstream s;
