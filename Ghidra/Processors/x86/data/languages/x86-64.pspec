@@ -247,6 +247,4 @@
   <pureop name="cos"/>
   <pureop name="tan"/>
   <pureop name="atan2"/>
-  <pureop name="extractind"/>
-  <pureop name="insertind"/>
 </processor_spec>
