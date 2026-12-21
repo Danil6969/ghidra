@@ -718,22 +718,31 @@ bool PcodeOp::isIndirectSelfCopy(const Funcdata &data) const
   const Varnode *out = getOut();
   while (true) {
     AddrSpace *spc = out->getSpace();
+    uintb off = out->getOffset();
     if (spc == data.getScopeLocal()->getSpaceId()) break;
-    if (spc->isGlobal()) break;
-    if (spc->getType() != IPTR_INTERNAL) break;
     const PcodeOp *lone = out->loneDescend();
     if (lone == (PcodeOp *)0) break;
     if (lone->code() == CPUI_COPY) {
-      out = lone->getOut();
-      continue;
+      const Varnode *outvn = lone->getOut();
+      if (spc->getType() == IPTR_INTERNAL) {
+	out = outvn;
+	continue;
+      }
+      if (spc->isGlobal()) {
+	if (outvn->getSpace() != spc) break;
+	if (outvn->getOffset() != off) break;
+	out = outvn;
+	continue;
+      }
+      break;
     }
     break;
   }
-  AddrSpace *spcid = out->getSpace();
-  if (spcid->isGlobal()) {
+  AddrSpace *outspc = out->getSpace();
+  if (outspc->isGlobal()) {
     if (!out->hasNoDescend()) return false;
   }
-  else if (spcid == data.getScopeLocal()->getSpaceId()) {
+  else if (outspc == data.getScopeLocal()->getSpaceId()) {
     if (out->hasNoDescend()) return false;;
   }
   else
@@ -742,7 +751,7 @@ bool PcodeOp::isIndirectSelfCopy(const Funcdata &data) const
   const Varnode *invn = getIn(0);
   while (true) {
     AddrSpace *spc = invn->getSpace();
-    if (spc == spcid) break;
+    if (spc == outspc) break;
     if (spc->getType() != IPTR_INTERNAL) break;
     const PcodeOp *def = invn->getDef();
     if (def == (PcodeOp *)0) break;
@@ -756,23 +765,31 @@ bool PcodeOp::isIndirectSelfCopy(const Funcdata &data) const
     }
     break;
   }
-  if (invn->getSpace() != spcid) return false;
+  uintb outoff = invn->getOffset();
+  if (invn->getSpace() != outspc) return false;
 
-  list<PcodeOp *>::const_iterator iter;
-  for (iter=out->beginDescend();iter!=out->endDescend();++iter) {
-    const PcodeOp *op = *iter;
-    const Varnode *outvn = op->getOut();
-    if (op->code() == CPUI_INDIRECT) {
-      if (outvn->getSpace() != spcid) return false;
-      if (outvn->getOffset() != invn->getOffset()) return false;
-    }
-    else if (op->code() == CPUI_MULTIEQUAL) {
-      if (outvn->getSpace() != spcid) return false;
-      if (outvn->getOffset() != invn->getOffset()) return false;
-    }
-    else return false;
+  if (outspc->isGlobal()) {
+    if (out->getOffset() != outoff) return false;
+    return true;
   }
-  return true;
+  if (outspc == data.getScopeLocal()->getSpaceId()) {
+    list<PcodeOp *>::const_iterator iter;
+    for (iter=out->beginDescend();iter!=out->endDescend();++iter) {
+      const PcodeOp *op = *iter;
+      const Varnode *outvn = op->getOut();
+      if (op->code() == CPUI_INDIRECT) {
+	if (outvn->getSpace() != outspc) return false;
+	if (outvn->getOffset() != outoff) return false;
+      }
+      else if (op->code() == CPUI_MULTIEQUAL) {
+	if (outvn->getSpace() != outspc) return false;
+	if (outvn->getOffset() != outoff) return false;
+      }
+      else return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 Datatype *PcodeOp::recoverVftableDatatype(TypeFactory *types,bool allowNonzero) const
