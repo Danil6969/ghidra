@@ -5414,11 +5414,16 @@ int4 ActionDeadCode::apply(Funcdata &data)
 	op->getOut()->setAutoLiveHold();
       }
     }
+    string nm = ""; // Name of operator (or empty if not a valid callother)
+    if (op->code() == CPUI_CALLOTHER)
+      nm = op->getOpcode()->getOperatorName(op);
     if (op->isCall()) {
       // Postpone setting consumption on CALL and CALLIND inputs
       if (op->isCallWithoutSpec()) {
-	for(i=0;i<op->numInput();++i)
+	for(i=0;i<op->numInput();++i) {
+	  if (nm==Funcdata::FUNCTION_INSERTIND&&i==1) continue;
 	  pushConsumed(~((uintb)0),op->getIn(i),worklist);
+	}
       }
       if (!op->isAssignment())
 	continue;
