@@ -489,18 +489,21 @@ Datatype *TypeOpLoad::propagateType(Datatype *alttype,PcodeOp *op,Varnode *invn,
   if ((inslot==0)||(outslot==0)) return (Datatype *)0; // Don't propagate along this edge
   if (invn->isSpacebase()) return (Datatype *)0;
   Datatype *newtype = (Datatype *)0; // Don't propagate anything by default
-  if (inslot == -1) {	 // Propagating output to input (value to ptr)
-    AddrSpace *spc = op->getIn(0)->getSpaceFromConst();
-    newtype = propagateToPointer(tlst,alttype,outvn->getSize(),spc->getWordSize());
-    return newtype;
-  }
-  if (alttype->getMetatype()==TYPE_PTR) {
+  if (inslot != -1) {
+    if (alttype->getMetatype()!=TYPE_PTR) return newtype;
     newtype = ((TypePointer *)alttype)->getPtrTo();
     // Size must be appropriate
     if (newtype->getSize() != outvn->getSize()) return (Datatype *)0;
     if (newtype->isVariableLength()) return (Datatype *)0;
     return newtype;
   }
+  // Propagating output to input (value to ptr)
+  AddrSpace *spc = op->getIn(0)->getSpaceFromConst();
+  newtype = propagateToPointer(tlst,alttype,outvn->getSize(),spc->getWordSize());
+  PcodeOp *outop = outvn->getDef();
+  // TODO do we need any help from load for multiequal?
+  if (outop != (PcodeOp *)0 && outop->code() == CPUI_MULTIEQUAL)
+    return (Datatype *)0;
   return newtype;
 }
 
