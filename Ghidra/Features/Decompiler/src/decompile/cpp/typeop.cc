@@ -501,10 +501,33 @@ Datatype *TypeOpLoad::propagateType(Datatype *alttype,PcodeOp *op,Varnode *invn,
   AddrSpace *spc = op->getIn(0)->getSpaceFromConst();
   newtype = propagateToPointer(tlst,alttype,outvn->getSize(),spc->getWordSize());
   PcodeOp *outop = outvn->getDef();
-  // TODO do we need any help from load for multiequal?
-  if (outop != (PcodeOp *)0 && outop->code() == CPUI_MULTIEQUAL)
-    return (Datatype *)0;
-  return newtype;
+  if (outop == (PcodeOp *)0) return newtype;
+  if (outop->code() != CPUI_MULTIEQUAL) return newtype;
+  PcodeOp *addop = (PcodeOp *)0;
+  if (outop->getIn(0)->getDef() != (PcodeOp *)0)
+    if (outop->getIn(0)->getDef()->code() == CPUI_INT_ADD)
+      addop = outop->getIn(0)->getDef();
+  if (outop->getIn(1)->getDef() != (PcodeOp *)0)
+    if (outop->getIn(1)->getDef()->code() == CPUI_INT_ADD)
+      addop = outop->getIn(1)->getDef();
+
+  if (addop == (PcodeOp *)0) return newtype;
+  PcodeOp *multop = (PcodeOp *)0;
+  if (addop->getIn(0)->getDef() != (PcodeOp *)0)
+    if (addop->getIn(0)->getDef()->code() == CPUI_INT_MULT)
+      multop = addop->getIn(0)->getDef();
+  if (addop->getIn(1)->getDef() != (PcodeOp *)0)
+    if (addop->getIn(1)->getDef()->code() == CPUI_INT_MULT)
+      multop = addop->getIn(1)->getDef();
+
+  if (multop == (PcodeOp *)0) return newtype;
+  Varnode *cvn = multop->getIn(1);
+  if (!cvn->isConstant()) return newtype;
+  uintb off = cvn->getOffset();
+  if (signbit_negative(off,cvn->getSize()))
+    off = (-off) & calc_mask(cvn->getSize());
+  if (off % alttype->getSize() == 0) return newtype;
+  return (Datatype *)0;
 }
 
 void TypeOpLoad::printRaw(ostream &s,const PcodeOp *op)
